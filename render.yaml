@@ -1,0 +1,38 @@
+databases:
+  - name: gym-infection-db
+    databaseName: gym_infection
+    user: gym_infection_user
+    plan: free
+
+services:
+  - type: web
+    name: gym-infection-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gym-infection-db
+          property: connectionString
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+  - type: web
+    name: gym-infection-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
